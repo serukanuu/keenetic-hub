@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Keenetic Ev Ağı Kontrol Merkezi (:1111)</title>
+  <style>
+    :root {
+      --bg:#0b1120; --card:#1e293b; --card2:#0f172a; --border:#334155;
+      --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --ok:#22c55e; --warn:#f59e0b; --danger:#ef4444;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:linear-gradient(180deg,#090f1d 0%,var(--bg) 100%);color:var(--text);line-height:1.5;min-height:100vh}
+    .wrap{max-width:1140px;margin:0 auto;padding:22px 16px 56px}
+    .hero{background:linear-gradient(135deg,#1e293b 0%,#0f172a 100%);border:1px solid var(--border);border-radius:16px;padding:13px 18px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+    .hero h1{margin:0;font-size:1.4rem;color:#f8fafc}
+    .hero .sub{color:var(--muted);font-size:0.84rem;margin-top:3px}
+    .stats{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+    .pill{background:#0b1220;border:1px solid var(--border);padding:4px 10px;border-radius:999px;font-size:0.78rem;color:#cbd5e1}
+    .pill strong{color:#f8fafc}
+
+    .sec-wrap{margin-bottom:18px;border-radius:14px;transition:outline .15s}
+    .sec-wrap.drag-over{outline:2px dashed var(--accent);outline-offset:4px}
+    .sec-head{margin:10px 0 10px;font-size:1.05rem;color:#f8fafc;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+    .sec-title{display:flex;align-items:center;gap:8px;cursor:grab;user-select:none}
+    .sec-title:active{cursor:grabbing}
+    .grip{color:#64748b;font-size:1rem;letter-spacing:-1px;cursor:grab;user-select:none;padding:0 3px}
+    .grip:hover{color:var(--accent)}
+
+    .disks{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+    .dcard{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 15px 9px}
+    .drow{display:flex;justify-content:space-between;font-size:0.84rem;margin-bottom:6px}
+    .drow span{color:var(--muted);font-size:0.78rem}
+    .bar{height:7px;background:var(--card2);border-radius:999px;overflow:hidden}
+    .bar>div{height:100%;background:var(--accent);border-radius:999px}
+
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;justify-content:space-between;transition:border-color .15s,transform .15s,opacity .15s}
+    .card:hover{border-color:var(--accent);transform:translateY(-2px)}
+    .card.stopped{opacity:0.84;border-color:#293548}
+    .card.dragging,.sec-wrap.dragging{opacity:0.4}
+    .card.drag-over{border:2px dashed var(--accent);background:rgba(56,189,248,0.08)}
+
+    .chead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+    .chead-l{display:flex;align-items:center;gap:6px;min-width:0}
+    .chead h3{margin:0;font-size:0.98rem;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .badge{font-size:0.71rem;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+    .badge.on{background:rgba(34,197,94,0.16);color:#86efac;border:1px solid rgba(34,197,94,0.35)}
+    .badge.off{background:rgba(239,68,68,0.15);color:#fca5a5;border:1px solid rgba(239,68,68,0.35)}
+    .badge.info{background:rgba(56,189,248,0.15);color:#7dd3fc;border:1px solid rgba(56,189,248,0.35)}
+    .desc{margin:0 0 10px;color:var(--muted);font-size:0.83rem}
+    .meta{display:none;background:var(--card2);border:1px solid #1f2937;border-radius:9px;padding:8px 10px;font-size:0.79rem;color:#cbd5e1;margin-bottom:10px}
+    .meta.show{display:block}
+    .meta code{color:#7dd3fc;font-family:Consolas,monospace}
+    .btns{display:flex;flex-wrap:nowrap;gap:5px;align-items:center}
+    a.btn,button.btn{display:inline-flex;align-items:center;justify-content:center;padding:6px 10px;border-radius:8px;font-size:0.77rem;font-weight:600;text-decoration:none;cursor:pointer;border:1px solid transparent;white-space:nowrap}
+    .b-open{background:#0369a1;color:#e0f2fe;border-color:rgba(56,189,248,0.35)}.b-open:hover{background:#0284c7}
+    .b-start{background:#166534;color:#dcfce7;border-color:rgba(34,197,94,0.35)}.b-start:hover{background:#15803d}
+    .b-warn{background:var(--warn);color:#451a03}
+    .b-stop{background:#991b1b;color:#fee2e2;border-color:rgba(239,68,68,0.35)}.b-stop:hover{background:#b91c1c}
+    .b-rst{background:#1e293b;color:#f1f5f9;border-color:#475569;box-shadow:0 1px 2px rgba(0,0,0,0.3)}.b-rst:hover{background:#334155;border-color:#64748b}
+    .b-open.disabled{opacity:0.4;pointer-events:none}
+
+    .sp-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+    .sp-box{background:var(--card2);border:1px solid #1f2937;border-radius:9px;padding:8px;text-align:center}
+    .sp-box .lbl{font-size:0.71rem;color:var(--muted)}
+    .sp-box .val{font-size:1.02rem;font-weight:700;color:#7dd3fc;margin-top:2px}
+    input.mac-in{width:100%;background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:7px 10px;font-family:Consolas,monospace;font-size:0.83rem;margin-bottom:10px}
+
+    .box{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px}
+    table{width:100%;border-collapse:collapse;font-size:0.82rem}
+    th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #293548}
+    th{color:var(--muted);font-weight:600}
+    tr:last-child td{border-bottom:none}
+    .tabs{display:flex;gap:6px;flex-wrap:wrap}
+    .tab{background:var(--card2);color:var(--muted);border:1px solid var(--border);border-radius:8px;padding:5px 11px;font-size:0.79rem;font-weight:600;cursor:pointer}
+    .tab.active{background:var(--accent);color:#082f49;border-color:transparent}
+    pre{background:var(--card2);border:1px solid #1f2937;border-radius:10px;padding:12px;font-family:Consolas,monospace;font-size:0.77rem;color:#bae6fd;max-height:240px;overflow:auto;white-space:pre-wrap;margin:10px 0 0}
+
+    .mini-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+    .mini{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+    .mini strong{font-size:0.88rem;display:block;color:#f8fafc}
+    .mini span{font-size:0.76rem;color:var(--muted)}
+
+    .toast{position:fixed;right:18px;bottom:18px;background:#16a34a;color:#fff;padding:10px 16px;border-radius:10px;font-weight:600;font-size:0.85rem;opacity:0;pointer-events:none;transition:opacity .2s;z-index:99}
+    .toast.show{opacity:1}
+    .sec-title{display:none!important}
+    .sec-head{margin:0 0 8px 0!important;min-height:0!important}
+    .sec-wrap{margin-bottom:14px!important}
+    .side-rail{display:none}
+    @media(min-width:1300px){
+      .wrap{max-width:1040px!important}
+      .grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+      .side-rail{display:flex;flex-direction:column;gap:6px;position:fixed;top:22px;width:210px;z-index:20}
+      .side-rail.left{left:max(12px,calc(50% - 734px))}
+      .side-rail.right{right:max(12px,calc(50% - 734px))}
+      .side-rail .mini{flex-direction:row;align-items:center;justify-content:space-between;gap:6px;padding:7px 10px;border-radius:10px;background:rgba(30,41,59,0.92);backdrop-filter:blur(6px)}
+      .side-rail .mini strong{font-size:0.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:132px}
+      .side-rail .mini span.subtxt{display:none}
+      .side-rail .mini-r{display:flex;align-items:center;gap:5px;flex-shrink:0}
+      .side-rail .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+      .side-rail .dot.on{background:#22c55e;box-shadow:0 0 6px #22c55e}
+      .side-rail .dot.off{background:#ef4444}
+      .side-rail .mbtn{background:#0f172a;color:#cbd5e1;border:1px solid #334155;border-radius:6px;padding:2px 6px;font-size:0.72rem;cursor:pointer}
+      .side-rail .mbtn:hover{border-color:#38bdf8;color:#fff}
+      .sec-wrap[data-sec="sys"]{display:none!important}
+    }
+    @media(min-width:1620px){
+      .wrap{max-width:1140px!important}
+      .side-rail{width:230px}
+      .side-rail.left{left:max(16px,calc(50% - 807px))}
+      .side-rail.right{right:max(16px,calc(50% - 807px))}
+    }
+    .hero{margin-bottom:12px!important}
+    .sec-wrap{margin-bottom:12px!important}
+    .sec-wrap[data-sec="disks"] .sec-head,.sec-wrap[data-sec="apps"] .sec-head{display:none!important}
+    .disks,.grid{gap:12px!important}
+    .card{padding:15px 16px!important}
+    /* Unified Design System: Buttons (30px), Side-Rail Mini Buttons (26px), Badges (21px), Inputs/Pills (30px) */
+    a.btn,button.btn{height:30px!important;padding:0 11px!important;font-size:0.78rem!important;border-radius:8px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;line-height:1!important}
+    .pill{height:30px!important;padding:0 11px!important;display:inline-flex!important;align-items:center!important;gap:4px!important;box-sizing:border-box!important}
+    .badge{height:21px!important;padding:0 8px!important;font-size:0.67rem!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;line-height:1!important;letter-spacing:0.02em;box-sizing:border-box!important}
+    .side-rail .btn,.side-rail .mbtn{height:26px!important;padding:0 8px!important;font-size:0.74rem!important;border-radius:7px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;line-height:1!important}
+    .side-rail .badge{height:19px!important;padding:0 7px!important;font-size:0.64rem!important}
+    #vpnDomIn,#ariaUrlIn,#m3uUrl{height:30px!important;padding:0 9px!important;box-sizing:border-box!important}
+    /* Light Mode Theme */
+    body.light{--bg:#f1f5f9;--card:#ffffff;--card2:#f8fafc;--border:#cbd5e1;--text:#0f172a;--muted:#475569;background:linear-gradient(180deg,#e2e8f0 0%,#f1f5f9 100%)!important;color:#0f172a!important}
+    body.light .hero{background:linear-gradient(135deg,#ffffff 0%,#f1f5f9 100%)!important;border-color:#cbd5e1!important}
+    body.light .hero h1,body.light .chead h3,body.light .mini strong,body.light .pill strong,body.light strong{color:#0f172a!important}
+    body.light .pill{background:#f8fafc!important;color:#334155!important;border-color:#cbd5e1!important}
+    body.light .card,body.light .dcard,body.light .mini,body.light .side-rail .mini{background:rgba(255,255,255,0.96)!important;border-color:#cbd5e1!important;box-shadow:0 1px 4px rgba(15,23,42,0.06)}
+    body.light .meta,body.light .mbtn,body.light .b-rst{background:#f1f5f9!important;color:#1e293b!important;border-color:#cbd5e1!important}
+    body.light select,body.light input[type="text"]{background:#f8fafc!important;color:#0f172a!important;border-color:#cbd5e1!important}
+    body.light select option{background:#ffffff!important;color:#0f172a!important}
+    body.light code{color:#0369a1!important}
+    body.light #wMain,body.light #heroClock span:last-child{color:#0f172a!important}
+    body.light #wDays>div{background:#f1f5f9!important}
+    body.light #wDays>div>div:last-child{color:#0f172a!important}
+    body.light #hmBadge{background:#f1f5f9!important;color:#475569!important;border-color:#cbd5e1!important}
+    body.light .badge.on{background:#dcfce7!important;color:#166534!important;border-color:#86efac!important}
+    body.light .badge.off{background:#fee2e2!important;color:#991b1b!important;border-color:#fca5a5!important}
+    body.light .badge.info{background:#e0f2fe!important;color:#0369a1!important;border-color:#7dd3fc!important}
+    .stats{width:100%}
+    #themeBtn{background:#1e293b!important;color:#fde68a!important;border:1px solid #475569!important;box-shadow:0 1px 3px rgba(0,0,0,0.35)}
+    #themeBtn:hover{background:#334155!important;border-color:#94a3b8!important}
+    body.light #themeBtn{background:#1e293b!important;color:#f8fafc!important;border-color:#334155!important}
+    body.light #themeBtn:hover{background:#0f172a!important}
+    @keyframes wSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+    @keyframes wFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px)}}
+    @keyframes wDrop{0%{transform:translateY(-2px);opacity:0}40%{opacity:1}100%{transform:translateY(6px);opacity:0}}
+    @keyframes wFlash{0%,70%,100%{opacity:0.2}75%,85%{opacity:1}}
+    .w-spin{transform-origin:12px 12px;animation:wSpin 14s linear infinite}
+    .w-flt{animation:wFloat 3.4s ease-in-out infinite}
+    .w-drp1{animation:wDrop 1.2s linear infinite}
+    .w-drp2{animation:wDrop 1.2s linear .4s infinite}
+    .w-drp3{animation:wDrop 1.2s linear .8s infinite}
+    .w-fls{animation:wFlash 2.2s ease-in-out infinite}
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js" defer></script>
+</head>
+<body>
+  <div id="sysLeft" class="side-rail left">
+    <div class="mini" style="flex-direction:column;align-items:stretch;gap:6px;padding:10px 11px">
+      <div style="position:relative;display:flex;justify-content:center;align-items:center;min-height:24px">
+        <strong id="wLoc" style="max-width:none;font-size:0.86rem;letter-spacing:0.02em">__WEATHER_CITY__</strong>
+        <button class="mbtn" style="position:absolute;right:0;top:50%;transform:translateY(-50%)" onclick="loadWeather()" title="Hava durumunu yenile">&#8635;</button>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:10px;padding:2px 0">
+        <div id="wIco" style="width:44px;height:44px;flex-shrink:0;display:flex;align-items:center;justify-content:center"></div>
+        <div style="text-align:left">
+          <div id="wMain" style="font-size:1.45rem;font-weight:700;color:#f8fafc;line-height:1.1">-</div>
+          <div id="wDesc" style="font-size:0.73rem;color:#7dd3fc;margin-top:2px">Yükleniyor...</div>
+        </div>
+      </div>
+      <div id="wMeta" style="display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;font-size:0.7rem;color:#94a3b8;background:var(--card2);border-radius:8px;padding:6px 8px;text-align:center"></div>
+      <div id="wDays" style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;border-top:1px solid #334155;padding-top:6px;font-size:0.68rem;text-align:center"></div>
+    </div>
+    <div class="mini" style="flex-direction:column;align-items:stretch;gap:7px;padding:10px 11px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong style="max-width:none">&#128251; Mini Radyo</strong>
+        <span id="radSt" class="badge off" style="padding:1px 7px;font-size:0.67rem">DURDU</span>
+      </div>
+      <select id="radSel" onchange="radioChange()" style="width:100%;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:4px 6px;outline:none;font-size:0.75rem;cursor:pointer">
+        <optgroup label="Türk Halk Müziği">
+          <option value="https://rd-trtturku.medya.trt.com.tr/master_128.m3u8">TRT Türkü</option>
+          <option value="https://yayin.turkhosted.com/4591/stream">TürküRadyo</option>
+          <option value="https://trkvz-radyolar.ercdn.net/turkuvazanadolu/playlist.m3u8">Turkuaz Anadolu</option>
+        </optgroup>
+        <optgroup label="Türkçe Müzik">
+          <option value="https://listen.powerapp.com.tr/powerturk/mpeg/icecast.audio" selected>PowerTürk</option>
+          <option value="https://playerservices.streamtheworld.com/api/livestream-redirect/JOY_TURK128AAC.aac">JoyTürk</option>
+          <option value="https://playerservices.streamtheworld.com/api/livestream-redirect/JOYTURK_AKUSTIK128AAC.aac">JoyTürk Akustik</option>
+          <option value="https://playerservices.streamtheworld.com/api/livestream-redirect/SUPER_FM128AAC.aac">Süper FM</option>
+          <option value="https://dygedge2.radyotvonline.net/kralfm/playlist.m3u8">Kral FM</option>
+        </optgroup>
+        <optgroup label="Yabancı &amp; Lo-Fi">
+          <option value="https://playerservices.streamtheworld.com/api/livestream-redirect/JOY_FM128AAC.aac">Joy FM</option>
+          <option value="https://ice1.somafm.com/groovesalad-128-mp3">Lo-Fi · Groove Salad</option>
+          <option value="https://ice1.somafm.com/lush-128-mp3">Chill · Lush</option>
+          <option value="https://ice1.somafm.com/defcon-128-mp3">Electronic · DefCon</option>
+        </optgroup>
+      </select>
+      <div style="display:flex;align-items:center;gap:6px">
+        <button class="mbtn" style="padding:4px 7px;font-size:0.75rem" onclick="radioStep(-1)" title="Önceki kanal">&#9198;</button>
+        <button id="radBtn" class="btn b-start" style="padding:4px 8px;font-size:0.74rem;min-width:56px" onclick="radioToggle()">&#9654; Çal</button>
+        <button class="mbtn" style="padding:4px 7px;font-size:0.75rem" onclick="radioStep(1)" title="Sonraki kanal">&#9197;</button>
+        <input id="radVol" type="range" min="0" max="1" step="0.05" value="0.6" oninput="if(window._rad)window._rad.volume=this.value;try{localStorage.setItem('hub_rad_vol',this.value)}catch(e){}" style="flex:1;min-width:0;accent-color:#38bdf8;cursor:pointer" title="Ses seviyesi" />
+      </div>
+    </div>
+    <div class="mini" style="flex-direction:column;align-items:stretch;gap:7px;padding:10px 11px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong style="max-width:none">&#127968; Aktif Cihazlar</strong>
+        <span id="hmBadge" class="badge off" style="padding:1px 7px;font-size:0.67rem">...</span>
+      </div>
+      <div id="hmChips" style="display:flex;flex-direction:column;gap:0;max-height:165px;overflow-y:auto"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px">
+        <span id="hmUpd" style="font-size:0.69rem;color:#94a3b8"></span>
+        <a class="btn b-open" style="padding:3px 8px;font-size:0.72rem" href="/mqtt/">MQTT Otomasyon</a>
+      </div>
+    </div>
+  </div>
+  <div class="side-rail right">
+    <div class="mini" style="flex-direction:column;align-items:center;justify-content:center;padding:9px 11px">
+      <div id="heroClock" style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.25;white-space:nowrap"></div>
+    </div>
+    <div class="mini" style="flex-direction:column;align-items:stretch;gap:6px;padding:9px 10px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong style="max-width:none">&#128187; Wake-on-LAN</strong>
+        <button class="mbtn" onclick="addWolDev()" title="Listeye yeni cihaz ekle">+</button>
+      </div>
+      <div style="display:flex;gap:5px;align-items:center">
+        <select id="wolMac" style="flex:1;min-width:0;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:4px 6px;outline:none;font-size:0.74rem;text-overflow:ellipsis;overflow:hidden;cursor:pointer"></select>
+        <button class="btn b-warn" style="padding:4px 8px;font-size:0.73rem;white-space:nowrap" onclick="sendWol()" title="Seçili cihazı uyandır"><svg width="13" height="13" viewBox="0 0 24 24" fill="#dc2626" style="display:block"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg></button>
+      </div>
+    </div>
+    <div id="sysRight" style="display:flex;flex-direction:column;gap:6px"></div>
+    <div class="mini" style="flex-direction:column;align-items:stretch;gap:6px;padding:10px 11px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong style="max-width:none">&#128225; Ping Radarı</strong>
+        <button class="mbtn" onclick="loadPing()" title="Ping yenile">&#8635;</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px;font-size:0.75rem">
+        <div style="display:flex;justify-content:space-between"><span style="color:#94a3b8">Buddy 5</span><code id="pgB5" style="color:#7dd3fc">-</code></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:#94a3b8">Cloudflare</span><code id="pgCf" style="color:#7dd3fc">-</code></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:#94a3b8">Google DNS</span><code id="pgGg" style="color:#7dd3fc">-</code></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:#94a3b8">Oracle VPN</span><code id="pgWg" style="color:#7dd3fc">-</code></div>
+      </div>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="hero" style="display:flex;flex-direction:column;gap:10px;align-items:stretch">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+        <div>
+          <h1>Keenetic Ev Ağı Kontrol Merkezi</h1>
+        </div>
+      </div>
+      <div class="stats">
+        <span class="pill">Uptime: <strong id="stUp">-</strong></span>
+        <span class="pill">Sıcaklık: <strong id="stTemp">-</strong></span>
+        <span class="pill">CPU: <strong id="stLoad">-</strong></span>
+        <span class="pill">RAM: <strong id="stRam">-</strong></span>
+        <span class="pill">WAN: <strong id="stWan">-</strong></span>
+        <button class="btn b-rst" style="margin-left:auto" onclick="resetLayout()" title="Varsayılan widget sırasına dön">Düzeni Sıfırla</button>
+        <button class="btn b-rst" onclick="loadAll()">Yenile</button>
+        <button id="themeBtn" class="btn b-rst" onclick="toggleTheme()" title="Koyu / Açık Tema">&#9728; Açık</button>
+      </div>
+    </div>
+
+    <div id="sectionsContainer">
+      <div class="sec-wrap" data-sec="disks" draggable="true">
+        <div class="sec-head"><div class="sec-title"><span class="grip">&#10303;</span> Disk Durumu</div></div>
+        <div id="diskCards" class="disks"></div>
+        <div style="margin-top:12px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+          <div><strong style="color:#f8fafc;font-size:0.95rem">&#128202; Trafik Sayacı</strong> <span style="color:var(--muted);font-size:0.8rem">(WAN / ppp1)</span></div>
+          <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:0.86rem">
+            <span>Bugün (İnd / Yük): <code id="vnDay" style="color:#7dd3fc">-</code></span>
+            <span>Bu Ay Toplam: <code id="vnMon" style="color:#86efac">-</code></span>
+          </div>
+        </div>
+        <div style="margin-top:12px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:11px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+          <div style="display:flex;align-items:center;gap:8px"><strong style="color:#f8fafc;font-size:0.95rem">&#128190; Tam Sistem &amp; Panel Yedeği</strong> <span id="bkpBadge" class="badge on">HAZIR</span></div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:0.84rem;align-items:center">
+            <span style="color:var(--muted)">Son yedek: <code id="lastBkp" style="color:#7dd3fc">-</code></span>
+            <button id="bkpBtn" class="btn b-start" style="padding:5px 11px;font-size:0.78rem" onclick="runSysBackup()">Drive'a Yedekle</button>
+            <a id="bkpOpenLink" class="btn b-open" style="padding:5px 11px;font-size:0.78rem" href="http://192.168.1.1:2222/" target="_blank">Yedek Paneli</a>
+          </div>
+        </div>
+        <div style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:12px">
+          <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:11px 15px;display:flex;flex-direction:column;gap:8px">
+            <div style="display:flex;align-items:center;gap:8px"><strong style="color:#f8fafc;font-size:0.92rem">&#9889; Hız Testi</strong> <span id="spBadge" class="badge info">HAZIR</span></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+              <div style="display:flex;gap:10px;font-size:0.84rem;align-items:center;flex-wrap:wrap">
+                <span style="white-space:nowrap">Ping: <code id="spPing" style="color:#7dd3fc;display:inline-block;min-width:44px">- ms</code></span>
+                <span style="white-space:nowrap">İnd: <code id="spDown" style="color:#86efac;display:inline-block;min-width:62px">- Mbps</code></span>
+                <span style="white-space:nowrap">Yük: <code id="spUp" style="color:#fde047;display:inline-block;min-width:62px">- Mbps</code></span>
+              </div>
+              <div style="display:flex;gap:7px;align-items:center;margin-left:auto">
+                <button id="spBtn" class="btn b-start" style="padding:5px 10px;font-size:0.78rem;min-width:74px" onclick="runSpeed()">Test Et</button>
+                <a class="btn b-open" style="padding:5px 10px;font-size:0.78rem" href="https://www.nperf.com/tr/" target="_blank">nPerf</a>
+              </div>
+            </div>
+          </div>
+          <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:11px 15px;display:flex;flex-direction:column;gap:8px">
+            <div style="display:flex;align-items:center;gap:8px"><strong style="color:#f8fafc;font-size:0.92rem"><svg width="15" height="15" viewBox="0 0 24 24" fill="#dc2626" style="vertical-align:-2px;margin-right:3px"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/></svg>Reklam Engelleme</strong> <span id="ncBadge" class="badge info">HAZIR</span></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+              <div style="display:flex;gap:10px;font-size:0.84rem;align-items:center;flex-wrap:wrap">
+                <span style="white-space:nowrap">Skor: <code id="ncPct" style="color:#86efac;display:inline-block;min-width:58px">- %</code></span>
+                <span style="white-space:nowrap">DPI: <code id="ncDpi" style="color:#7dd3fc;display:inline-block;min-width:48px">-</code></span>
+              </div>
+              <div style="display:flex;gap:7px;align-items:center;margin-left:auto">
+                <button id="ncBtn" class="btn b-start" style="padding:5px 10px;font-size:0.78rem;min-width:74px" onclick="runNetCheck()">Test Et</button>
+                <a class="btn b-open" style="padding:5px 10px;font-size:0.78rem" href="https://adblock.turtlecute.org/" target="_blank">TurtleCute</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec-wrap" data-sec="apps" draggable="true">
+        <div class="sec-head"><div class="sec-title"><span class="grip">&#10303;</span> Kontrol Panelleri &amp; Araçlar</div></div>
+        <div id="appGrid" class="grid"></div>
+      </div>
+
+      <div class="sec-wrap" data-sec="sys" draggable="true">
+        <div class="sec-head"><div class="sec-title"><span class="grip">&#10303;</span> Arka Plan &amp; Sistem Servisleri</div></div>
+        <div id="sysGrid" class="mini-grid"></div>
+      </div>
+    </div>
+  </div>
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const IS_EXT = location.hostname.indexOf('keenetic.pro') !== -1;
+    const U = (l, e) => IS_EXT ? e : l;
+
+    function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),2400);}
+    function esc(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
+
+    // --- Drag & Drop Widget Engine (persisted in localStorage) ---
+    function enableDnD(containerId, itemSelector, attrName, storageKey){
+      const container = document.getElementById(containerId);
+      if(!container) return;
+      // Restore saved order
+      try {
+        const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
+        if(saved.length){
+          saved.forEach(id=>{
+            const el = container.querySelector(':scope > ' + itemSelector + '['+attrName+'="'+id+'"]');
+            if(el) container.appendChild(el);
+          });
+        }
+      } catch(e){}
+
+      let dragEl = null;
+      container.querySelectorAll(':scope > ' + itemSelector).forEach(item=>{
+        item.addEventListener('dragstart', e=>{
+          if(e.target.tagName==='INPUT' || e.target.tagName==='BUTTON' || e.target.tagName==='A') { e.preventDefault(); return; }
+          e.stopPropagation();
+          dragEl = item;
+          item.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', item.getAttribute(attrName) || '');
+        });
+        item.addEventListener('dragend', e=>{
+          e.stopPropagation();
+          item.classList.remove('dragging');
+          container.querySelectorAll(':scope > ' + itemSelector).forEach(x=>x.classList.remove('drag-over'));
+          dragEl = null;
+        });
+        item.addEventListener('dragover', e=>{
+          if(!dragEl || dragEl === item || dragEl.parentNode !== container) return;
+          e.preventDefault(); e.stopPropagation();
+          item.classList.add('drag-over');
+        });
+        item.addEventListener('dragleave', ()=>{ item.classList.remove('drag-over'); });
+        item.addEventListener('drop', e=>{
+          if(!dragEl || dragEl === item || dragEl.parentNode !== container) return;
+          e.preventDefault(); e.stopPropagation();
+          item.classList.remove('drag-over');
+          const items = Array.from(container.querySelectorAll(':scope > ' + itemSelector));
+          if(items.indexOf(dragEl) < items.indexOf(item)) item.after(dragEl);
+          else item.before(dragEl);
+          const order = Array.from(container.querySelectorAll(':scope > ' + itemSelector)).map(x=>x.getAttribute(attrName));
+          localStorage.setItem(storageKey, JSON.stringify(order));
+          toast('Widget sırası kaydedildi!');
+        });
+      });
+    }
+
+    function resetLayout(){
+      localStorage.removeItem('hub_sec_order');
+      localStorage.removeItem('hub_app_order');
+      localStorage.removeItem('hub_tool_order');
+      location.reload();
+    }
+
+    async function svcAct(svc, action){
+      toast(svc + ' -> ' + action + '...');
+      await fetch('/cgi-bin/hub.sh?action='+action+'&svc='+svc);
+      setTimeout(loadHub, 1800);
+    }
+
+    async function rebootBuddy(){
+      if(!confirm('Buddy 5 Mesh genişletici yeniden başlatılsın mı? (~1 dk sürer)')) return;
+      await fetch('/cgi-bin/hub.sh?action=reboot_buddy');
+      toast('Buddy 5 yeniden başlatılıyor...');
+    }
+
+    async function runSpeed(){
+      const btn=document.getElementById('spBtn'), b=document.getElementById('spBadge');
+      btn.disabled=true; btn.textContent='Ölçüyor...'; b.className='badge info'; b.textContent='TEST SÜRÜYOR';
+      try {
+        const r=await fetch('/cgi-bin/hub.sh?action=speedtest'); const d=await r.json();
+        document.getElementById('spPing').textContent=d.ping+' ms';
+        document.getElementById('spDown').textContent=d.down+' Mbps';
+        document.getElementById('spUp').textContent=d.up+' Mbps';
+        b.className='badge on'; b.textContent='SON: '+d.time; toast('Hız testi tamamlandı!');
+      } catch(e){ b.className='badge off'; b.textContent='HATA'; }
+      btn.disabled=false; btn.textContent='Test Et';
+    }
+
+    async function runNetCheck(){
+      const btn=document.getElementById('ncBtn'), b=document.getElementById('ncBadge'), pct=document.getElementById('ncPct'), dpi=document.getElementById('ncDpi');
+      btn.disabled=true; btn.textContent='Ölçüyor...'; b.className='badge info'; b.textContent='TEST';
+      try {
+        const r=await fetch('/cgi-bin/hub.sh?action=netcheck'); const d=await r.json();
+        pct.textContent = '%' + d.ad_pct + ' (' + d.ad_blk + '/' + d.ad_tot + ')';
+        dpi.textContent = d.zapret_ok ? 'Aktif ✓' : 'Sorunlu';
+        dpi.style.color = d.zapret_ok ? '#7dd3fc' : '#f87171';
+        b.className = (d.zapret_ok && d.adblock_ok) ? 'badge on' : 'badge off';
+        b.textContent = (d.zapret_ok && d.adblock_ok) ? 'SAĞLIKLI' : 'UYARI';
+      } catch(e){ b.className='badge off'; b.textContent='HATA'; }
+      btn.disabled=false; btn.textContent='Test Et';
+    }
+
+    async function runSysBackup(){
+      const btn=document.getElementById('bkpBtn'), b=document.getElementById('bkpBadge');
+      btn.disabled=true; btn.textContent='Yedekleniyor...'; b.className='badge info'; b.textContent='YÜKLENİYOR';
+      const r=await fetch('/cgi-bin/hub.sh?action=sysbackup'); const d=await r.json();
+      if(d.ok){toast('Tam sistem yedeği Drive\'a yüklendi!'); b.className='badge on'; b.textContent='TAMAMLANDI'; loadHub();}
+      else{toast('Yedekleme başarısız!'); b.className='badge off'; b.textContent='HATA';}
+      btn.disabled=false; btn.textContent='Drive\'a Yedekle';
+    }
+
+    async function fetchM3u(){
+      const inp = document.getElementById("m3uUrl");
+      const url = inp ? inp.value.trim() : "";
+      toast("M3U listesi indiriliyor...");
+      const r = await fetch("/cgi-bin/hub.sh?action=iptv_m3u",{method:"POST",headers:{"Content-Type":"text/plain; charset=utf-8"},body:url});
+      const d = await r.json();
+      if(d.ok){toast("M3U yüklendi! (" + d.count + " kanal)"); loadHub();}
+      else{toast("Hata: " + (d.error || "indirilemedi"));}
+    }
+    async function vpnAdd(){
+      const inp = document.getElementById("vpnDomIn");
+      const dom = (inp ? inp.value.trim() : "").replace(/^https?:\/\//,"").split("/")[0];
+      if(!dom) return;
+      const r = await fetch("/cgi-bin/hub.sh?action=vpn_add&domain=" + encodeURIComponent(dom));
+      const d = await r.json();
+      if(d.ok){toast(dom + " VPN listesine eklendi!"); loadHub();}
+    }
+    async function vpnDel(dom){
+      const r = await fetch("/cgi-bin/hub.sh?action=vpn_del&domain=" + encodeURIComponent(dom));
+      const d = await r.json();
+      if(d.ok){toast(dom + " listeden çıkarıldı."); loadHub();}
+    }
+    function renderWolList(keenHosts){
+      const sel = document.getElementById('wolMac');
+      if(!sel) return;
+      const seen = {};
+      const list = [];
+      const addItem = (name, mac, active) => {
+        if(!mac) return;
+        const m = mac.toLowerCase();
+        if(seen[m]) return;
+        seen[m] = true;
+        list.push({ name: name || m, mac: m, active: !!active });
+      };
+      // Always keep primary PC first
+      addItem('Ana-PC', '__WOL_MAC__', false);
+      // Merge all live & known devices from Keenetic
+      (keenHosts || []).forEach(h => {
+        const nm = h.name || h.hostname || h.mac;
+        if(h.mac) addItem(nm, h.mac, h.active);
+      });
+      // Merge any manually added devices
+      try {
+        JSON.parse(localStorage.getItem('hub_wol_devs') || '[]').forEach(d => addItem(d.name, d.mac, false));
+      } catch(e){}
+      const cur = sel.value || '__WOL_MAC__';
+      sel.innerHTML = list.map(d => '<option value="'+esc(d.mac)+'" style="background:#0f172a;color:#e2e8f0">'+(d.active?'● ':'○ ')+esc(d.name)+'</option>').join('');
+      if(seen[cur]) sel.value = cur;
+    }
+    function addWolDev(){
+      const name = prompt('Cihaz adı (örn: Salon PC):');
+      if(!name || !name.trim()) return;
+      const mac = prompt('MAC adresi (örn: AA:BB:CC:DD:EE:FF):');
+      if(!mac || !mac.trim()) return;
+      let extra = [];
+      try { extra = JSON.parse(localStorage.getItem('hub_wol_devs') || '[]'); } catch(e){}
+      extra.push({ name: name.trim(), mac: mac.trim().toLowerCase() });
+      localStorage.setItem('hub_wol_devs', JSON.stringify(extra));
+      renderWolList();
+    function tickClock(){
+      const el = document.getElementById('heroClock'); if(!el) return;
+      const now = new Date();
+      const t = now.toLocaleTimeString('tr-TR', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+      const d = now.toLocaleDateString('tr-TR', {day:'numeric', month:'long', year:'numeric', weekday:'long'});
+      el.innerHTML = '<span style="font-size:0.76rem;color:#94a3b8">'+d+'</span><span style="font-size:1.18rem;font-weight:700;color:#f8fafc;font-variant-numeric:tabular-nums;margin-top:2px">'+t+'</span>';
+    }
+    tickClock(); setInterval(tickClock, 1000);
+    function applyTheme(t){
+      const isL = (t === 'light');
+      document.body.classList.toggle('light', isL);
+      const b = document.getElementById('themeBtn');
+      if(b) b.textContent = isL ? '🌙 Koyu' : '☀️ Açık';
+    }
+    function toggleTheme(){
+      const next = document.body.classList.contains('light') ? 'dark' : 'light';
+      try{ localStorage.setItem('hub_theme', next); }catch(e){}
+      applyTheme(next);
+    }
+    try{ applyTheme(localStorage.getItem('hub_theme') || 'dark'); }catch(e){}
+    try{ const _ru=localStorage.getItem('hub_rad_url'); if(_ru && document.getElementById('radSel')) document.getElementById('radSel').value=_ru; const _rv=localStorage.getItem('hub_rad_vol'); if(_rv && document.getElementById('radVol')) document.getElementById('radVol').value=_rv; }catch(e){}
+    try{ if(localStorage.getItem('hub_rad_play')==='1') setTimeout(()=>radioToggle(true), 400); }catch(e){}
+      document.getElementById('wolMac').value = mac.trim().toLowerCase();
+      toast('Cihaz WoL listesine eklendi: ' + name.trim());
+    }
+    async function sendWol(customMac){
+      const mac = customMac || document.getElementById('wolMac').value.trim();
+      const r = await fetch('/cgi-bin/hub.sh?action=wol&mac=' + encodeURIComponent(mac));
+      const d = await r.json();
+      if(d.ok) toast('Uyandırma paketi gönderildi: ' + d.mac);
+      else toast('Geçersiz MAC adresi!');
+    }
+
+    async function loadLog(src){
+      ['ltSys','ltHm','ltBkp','ltNet'].forEach(id=>document.getElementById(id).className='tab');
+      document.getElementById(src==='healthmon'?'ltHm':(src==='backup'?'ltBkp':(src==='net'?'ltNet':'ltSys'))).className='tab active';
+      document.getElementById('logPre').textContent='Log yükleniyor...';
+      const r=await fetch('/cgi-bin/hub.sh?action=logs&src='+src);
+      const d=await r.json();
+      document.getElementById('logPre').textContent=(d.log && d.log.trim()) ? d.log : 'Log boş.';
+    }
+
+    async function loadClients(){
+      try {
+        const r=await fetch('/cgi-bin/hub.sh?action=clients');
+        const d=await r.json();
+        renderWolList(d.host || []);
+        if(!document.getElementById('clientBox')) return;
+        const hosts=(d.host||[]).filter(h=>h.active);
+        if(!hosts.length){document.getElementById('clientBox').innerHTML='Aktif cihaz bulunamadı.'; return;}
+        let html='<table><thead><tr><th>Cihaz</th><th>IP</th><th>Bağlı Nokta</th><th>Sinyal / Hız</th><th>İşlem</th></tr></thead><tbody>';
+        hosts.forEach(h=>{
+          const nm = h.name || h.hostname || h.mac;
+          let node='Hero DSL', sig='-';
+          if(h.mws){ node='Buddy 5'; if(h.mws.rssi) sig=h.mws.rssi+' dBm / '+(h.mws.txrate||'-')+' Mbps'; }
+          else if(h.rssi){ sig=h.rssi+' dBm / '+(h.txrate||'-')+' Mbps'; }
+          else { sig='Kablolu / LAN'; }
+          const band = ((h.mws && h.mws.ap) || h.ap || '').indexOf('WifiMaster1')!==-1 ? ' (5 GHz)' : (((h.mws && h.mws.ap) || h.ap || '').indexOf('WifiMaster0')!==-1 ? ' (2.4 GHz)' : '');
+          html += '<tr><td><strong>'+esc(nm)+'</strong><div style="font-size:0.72rem;color:#94a3b8">'+esc(h.mac)+'</div></td>'+
+                  '<td><code>'+esc(h.ip||'-')+'</code></td>'+
+                  '<td>'+esc(node+band)+'</td>'+
+                  '<td>'+esc(sig)+'</td>'+
+                  '<td><button class="btn b-rst" style="padding:3px 8px;font-size:0.74rem" onclick="sendWol(\''+esc(h.mac)+'\')">WOL</button></td></tr>';
+        });
+        document.getElementById('clientBox').innerHTML = html + '</tbody></table>';
+      } catch(e){ document.getElementById('clientBox').innerHTML='Cihaz listesi alınamadı.'; }
+    }
+
+    const APPS = [
+      { key:'yedek', title:'Google Drive Pro Yedekleme', url:U('http://192.168.1.1:2222/','https://yedek.__KEENDNS__/'), desc:'Yerel/Drive çift gezgin, gece 03:35-07:30 yedekleme, tekli gönderim, geri yükleme ve Telegram raporu.', meta:'Adres: <code>:2222/</code> · Mod: <code>copy</code>', alwaysOpen:true, customStatus:(s)=>s.yedek?['YEDEKLENİYOR','on']:['HAZIR (CRON)','info'] },
+      { key:'zapret', title:'Zapret (KZM Web Paneli)', url:U('http://192.168.1.1:8088/','https://panel.__KEENDNS__/'), desc:'Türk Telekom DPI bypass motoru (tt_alt TTL=3 fake) ve sağlık durumu.', meta:'Adres: <code>:8088/</code> · Oto-restart açık', ctrl:'zapret' },
+      { key:'filebrowser', title:'FileBrowser (Disk Yönetimi)', url:U('http://192.168.1.1:8080/','https://dosya.__KEENDNS__/'), desc:'HDD ve Sync bölümlerindeki dosyalara tarayıcıdan erişim (Türkçe).', meta:'Giriş: <code>admin</code> / <code>SIFRENIZ</code>', ctrl:'filebrowser' },
+      { key:'aria2', title:'AriaNg (Aria2 İndirme)', url:U('http://192.168.1.1:8088/ariang/','https://panel.__KEENDNS__/ariang/'), desc:'Modem üzerinden arka planda dosya/torrent indirme arayüzü.', meta:'RPC: <code>:6800/jsonrpc</code> · Secret: <code>ARIA2_SECRET</code>', ctrl:'aria2' },
+      { key:'keenetic', title:'Keenetic Ana Modem', url:U('http://192.168.1.1/','https://__KEENDNS__/'), desc:'Hero DSL (5.2.2) ana arayüzü — Mesh, Wi-Fi, DNS ve bağlı cihazlar.', meta:'Adres: <code>http://192.168.1.1/</code>', alwaysOpen:true, customStatus:()=>['AKTİF','on'] },
+      { key:'buddy', title:'Buddy 5 Mesh Genişletici', url:U('http://__BUDDY_IP__/','https://buddy.__KEENDNS__/'), desc:'KN-3311 Mesh genişletici — canlı 5 GHz backhaul durumu ve tek tık yeniden başlatma.', meta:'IP: <code>__BUDDY_IP__</code>', alwaysOpen:true, isBuddy:true, customStatus:(s)=>s.buddy?['ÇEVRİMİÇİ','on']:['ERİŞİLEMİYOR','off'] },
+      { key:'iptv', title:'IPTV Sunucusu (xupnpd2)', url:U('http://192.168.1.1:4044/','https://iptv.__KEENDNS__/'), desc:'M3U IPTV listelerini transcode etmeden DLNA ile TV ve Android Box\'a dağıtır.', meta:'M3U klasörü: <code>HDD/IPTV</code> · Port: <code>4044</code>', ctrl:'iptv' },
+      { key:'shellinabox', title:'Shell In A Box (Web SSH)', url:U('http://192.168.1.1:4200/','https://ssh.__KEENDNS__/'), desc:'Tarayıcı üzerinden doğrudan modem OPKG SSH terminaline bağlanın.', meta:'Giriş: <code>root</code> / <code>keenetic</code> · Port: <code>4200</code>', ctrl:'shellinabox' },
+      { key:'opkg', title:'OPKG Paket Yöneticisi', url:'/opkg/', desc:'Tarayıcıdan Entware/OPKG paketlerini arayın, kurun veya kaldırın (sıfır ek RAM).', meta:'Adres: <code>:1111/opkg/</code>', alwaysOpen:true, customStatus:()=>['HAZIR','info'] },
+      { key:'adguard', title:'Oracle Cloud AdGuard Home', url:'http://10.66.66.1/', desc:'Tüm ev ağının reklam engelleyicisi (DoT + HaGeZi Multi PRO).', meta:'DoT: <code>ornek.duckdns.org:853</code> · VPN ile açılır', alwaysOpen:true, customStatus:()=>['VPN İLE AÇILIR','info'] }
+    ];
+
+    const SYS = [
+      { key:'healthmon', title:'KZM Health Monitor', sub:'Zapret oto-restart bekçisi', ctrl:'healthmon' },
+      { key:'cron', title:'Cron Zamanlayıcı', sub:'03:35-07:30 Drive yedeği', ctrl:'cron' },
+      { key:'vnstat', title:'vnStat Trafik Sayacı', sub:'Bugün / Aylık GB', ctrl:'vnstat' },
+      { key:'mosquitto', title:'Mosquitto MQTT', sub:'192.168.1.1 : 1883', ctrl:'mosquitto' },
+      { key:'tgbot', title:'Telegram Süper Bot', sub:'Aria2 + Arama + Kontrol', ctrl:'tgbot' },
+      { key:'ssh', title:'OPKG SSH / SFTP', sub:'192.168.1.1 · Port 222' }
+    ];
+
+    async function ariaAddUrl(){
+      const inp = document.getElementById("ariaUrlIn");
+      const url = inp ? inp.value.trim() : "";
+      if(!url){ toast("Magnet veya indirme linki yapıştırın."); return; }
+      toast("Aria2 kuyruğuna ekleniyor...");
+      try {
+        const r = await fetch("/cgi-bin/hub.sh?action=aria_add_url", {method:"POST", body:url});
+        const j = await r.json();
+        if(j.ok){ inp.value=""; toast("İndirme başladı! (GID: "+j.gid+")"); }
+        else toast("Hata: "+(j.error||"eklenemedi"));
+      } catch(e){ toast("Bağlantı hatası"); }
+    }
+    function ariaAddTorrent(inp){
+      const f = inp && inp.files && inp.files[0];
+      if(!f) return;
+      toast(f.name + " yükleniyor...");
+      const rd = new FileReader();
+      rd.onload = async function(){
+        const b64 = String(rd.result||"").split(",")[1] || "";
+        try {
+          const r = await fetch("/cgi-bin/hub.sh?action=aria_add_torrent", {method:"POST", body:b64});
+          const j = await r.json();
+          if(j.ok) toast("Torrent başladı! (GID: "+j.gid+")");
+          else toast("Torrent hatası: "+(j.error||"eklenemedi"));
+        } catch(e){ toast("Bağlantı hatası"); }
+        inp.value = "";
+      };
+      rd.readAsDataURL(f);
+    }
+    async function loadHub(){
+      const r = await fetch('/cgi-bin/hub.sh?action=status');
+      const d = await r.json();
+      document.getElementById('stUp').textContent = d.uptime;
+      document.getElementById('stTemp').textContent = d.temp + '°C';
+      document.getElementById('stLoad').textContent = d.load;
+      document.getElementById('stRam').textContent = d.mem_used + '/' + d.mem_total + ' MB';
+      document.getElementById("stWan").textContent = d.wan_ip;
+      if(d.vnstat){document.getElementById("vnDay").textContent=d.vnstat.day; document.getElementById("vnMon").textContent=d.vnstat.month;}
+      document.getElementById('lastBkp').textContent = d.last_sysbackup || 'Henüz alınmadı';
+      document.getElementById('bkpOpenLink').href = U('http://192.168.1.1:2222/','https://yedek.__KEENDNS__/');
+
+      const dc = document.getElementById('diskCards'); dc.innerHTML='';
+      (d.disks||[]).forEach(dk=>{
+        const c = document.createElement('div'); c.className='dcard';
+        const smBadge = (dk.name==='HDD' && d.smart) ? '<span title="Bad sector: '+d.smart.bad+' · Son: '+esc(d.smart.checked)+'" style="display:inline-flex;align-items:center;justify-content:center;font-size:0.66rem;line-height:1;padding:4px 9px;border-radius:999px;font-weight:600;background:'+(d.smart.ok?'#0f172a;color:#86efac;border:1px solid #334155':'rgba(239,68,68,0.18);color:#fca5a5;border:1px solid #ef4444')+'">SMART: '+(d.smart.ok?'SAĞLIKLI':'UYARI')+' ('+d.smart.bad+' bad)</span>' : '';
+        c.innerHTML='<div class="drow"><strong>&#128190; '+esc(dk.name)+'</strong><span>'+esc(dk.used)+' / '+esc(dk.size)+' ('+dk.pct+'%)</span></div>'+
+          '<div class="bar"><div style="width:'+dk.pct+'%"></div></div>'+
+          '<div style="display:flex;justify-content:space-between;align-items:center;font-size:0.74rem;color:#94a3b8;margin-top:9px;min-height:22px"><span>Boş alan: '+esc(dk.avail)+'</span>'+smBadge+'</div>';
+        dc.appendChild(c);
+      });
+
+      const sv = d.services || {};
+      const bi = d.buddy_info || {};
+      const ag = document.getElementById('appGrid'); ag.innerHTML='';
+      APPS.forEach(a=>{
+        const running = !!sv[a.key];
+        const [stText, stCls] = a.customStatus ? a.customStatus(sv) : (running ? ['ÇALIŞIYOR','on'] : ['KAPALI','off']);
+        const canOpen = a.alwaysOpen || running;
+        const card = document.createElement('div');
+        card.className = 'card' + (!canOpen ? ' stopped' : '');
+        card.setAttribute('data-wid', a.key);
+        card.setAttribute('draggable', 'true');
+        let metaHtml = a.meta, ctrlHtml = '';
+        if(a.isBuddy){
+          metaHtml = 'Backhaul: <code>'+(bi.txrate||0)+' Mbps</code> · Sinyal: <code>'+(bi.rssi||'-')+' dBm</code> · Cihaz: <code>'+(bi.clients||0)+'</code>';
+          ctrlHtml = '<button class="btn b-rst" onclick="rebootBuddy()">Yenile</button>';
+        } else if(a.key==='iptv'){
+          metaHtml = '<div style="display:flex;gap:5px;margin-bottom:6px"><input id="m3uUrl" type="text" placeholder="http://...playlist.m3u" style="flex:1;min-width:0;background:#0b1220;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:4px 7px;font-size:0.75rem" /><button class="btn b-start" style="padding:4px 8px;font-size:0.74rem" onclick="fetchM3u()">Çek</button></div>M3U klasörü: <code>HDD/IPTV/kanallar.m3u</code>';
+          ctrlHtml = running ? '<button class="btn b-rst" onclick="svcAct(\'iptv\',\'restart\')">Yenile</button><button class="btn b-stop" onclick="svcAct(\'iptv\',\'stop\')">Durdur</button>' : '<button class="btn b-start" onclick="svcAct(\'iptv\',\'start\')">Başlat</button>';
+        } else if(a.ctrl){
+          ctrlHtml = running
+            ? '<button class="btn b-rst" onclick="svcAct(\''+a.ctrl+'\',\'restart\')">Yenile</button><button class="btn b-stop" onclick="svcAct(\''+a.ctrl+'\',\'stop\')">Durdur</button>'
+            : '<button class="btn b-start" onclick="svcAct(\''+a.ctrl+'\',\'start\')">Başlat</button>';
+        }
+        card.innerHTML =
+          '<div><div class="chead"><div class="chead-l"><span class="grip">&#10303;</span><h3>'+esc(a.title)+'</h3></div><span class="badge '+stCls+'">'+stText+'</span></div>'+
+          '<p class="desc">'+a.desc+'</p><div id="meta_'+a.key+'" class="meta">'+metaHtml+'</div></div>'+
+          '<div class="btns"><a class="btn b-open '+(canOpen?'':'disabled')+'" href="'+a.url+'" target="_blank">Paneli Aç</a>'+ctrlHtml+'<button class="btn b-rst" style="margin-left:auto;padding:6px 8px;font-size:0.78rem" onclick="document.getElementById(\x27meta_'+a.key+'\x27).classList.toggle(\x27show\x27)" title="Giriş / Adres Bilgisi">🔑</button></div>';
+        ag.appendChild(card);
+      });
+      // Add Split-Tunnel VPN & Quick Download cards into the same unified grid
+      const vpnCard = document.createElement("div"); vpnCard.className="card"; vpnCard.setAttribute("data-wid","vpnsplit"); vpnCard.setAttribute("draggable","true");
+      const wgOn = !!sv.wg0;
+      const domChips = (d.vpn_domains||[]).map(x=>"<span style=\"display:inline-flex;align-items:center;gap:4px;background:#0b1220;border:1px solid #334155;border-radius:6px;padding:2px 7px;font-size:0.75rem;color:#7dd3fc\">"+esc(x)+"<button style=\"background:none;border:none;color:#f87171;cursor:pointer;padding:0 2px;font-size:0.8rem\" onclick=\"vpnDel(\'"+esc(x)+"\')\">&#10005;</button></span>").join(" ");
+      vpnCard.innerHTML = "<div><div class=\"chead\"><div class=\"chead-l\"><span class=\"grip\">&#10303;</span><h3>Akıllı VPN (Split-Tunnel)</h3></div><span class=\"badge "+(wgOn?"on":"off")+"\">"+(wgOn?"ORACLE BAĞLI":"KAPALI")+"</span></div><p class=\"desc\">Sadece aşağıdaki siteler Oracle Amsterdam VPN'den çıkar; diğer tüm trafik direkt TT.</p><div style=\"display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px\">"+(domChips||"<span style=\"color:#94a3b8;font-size:0.78rem\">Liste boş</span>")+"</div></div><div class=\"btns\"><input id=\"vpnDomIn\" type=\"text\" placeholder=\"site.com\" onkeydown=\"if(event.key==='Enter')vpnAdd()\" style=\"flex:1;min-width:0;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:6px 9px;font-size:0.78rem\" /><button class=\"btn b-start\" onclick=\"vpnAdd()\">Ekle</button></div>";
+      ag.appendChild(vpnCard);
+      // Quick Download (Aria2 URL + .torrent) card
+      const ariaCard = document.createElement("div"); ariaCard.className="card"; ariaCard.setAttribute("data-wid","ariaquick"); ariaCard.setAttribute("draggable","true");
+      ariaCard.innerHTML = '<div><div class="chead"><div class="chead-l"><span class="grip">&#10303;</span><h3>Hızlı İndirme (Aria2)</h3></div><span class="badge '+(sv.aria2?'on':'off')+'">'+(sv.aria2?'HAZIR':'KAPALI')+'</span></div><p class="desc">Magnet/HTTP link yapıştırın veya <code>.torrent</code> dosyası seçin. Bitince DLNA\'ya taşınır &amp; Telegram\'a düşer.</p><input id="ariaUrlIn" type="text" placeholder="magnet:?xt=... veya https://..." onkeydown="if(event.key===\'Enter\')ariaAddUrl()" style="width:100%;box-sizing:border-box;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:6px 9px;font-size:0.78rem;margin-bottom:8px" /><input id="ariaTorIn" type="file" accept=".torrent" style="display:none" onchange="ariaAddTorrent(this)" /></div><div class="btns"><button class="btn b-start" onclick="ariaAddUrl()">Link Ekle</button><button class="btn b-rst" onclick="document.getElementById(\'ariaTorIn\').click()">.torrent Seç</button><a class="btn b-open" href="'+U('http://192.168.1.1:8088/ariang/','https://aria.__KEENDNS__/')+'" target="_blank">AriaNg</a></div>';
+      ag.appendChild(ariaCard);
+
+      const pr = d.presence || {};
+      const hb = document.getElementById('hmBadge');
+      if(hb){
+        const isHome = pr.home === 'evde';
+        hb.className = '';
+        hb.style.cssText = 'font-size:0.68rem;color:#94a3b8;background:#0f172a;border:1px solid #334155;border-radius:999px;padding:1px 7px;font-weight:600;white-space:nowrap';
+        hb.textContent = (isHome ? 'Evde · ' : 'Boş · ') + (pr.active||0);
+      }
+      const hc = document.getElementById('hmChips');
+      if(hc){
+        const list = pr.active_list || [];
+        hc.innerHTML = list.length
+          ? list.map(n=>'<div style="display:flex;align-items:center;gap:7px;padding:4px 2px;font-size:0.75rem;border-bottom:1px solid rgba(51,65,85,0.45)"><span style="width:6px;height:6px;border-radius:50%;background:#22c55e;flex-shrink:0"></span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(n)+'</span></div>').join('')
+          : '<span style="color:#94a3b8;font-size:0.74rem">Aktif cihaz yok</span>';
+      }
+      const hu = document.getElementById('hmUpd');
+      if(hu) hu.textContent = pr.updated ? ('Son: ' + pr.updated) : '<button class="mbtn" disabled style="opacity:0.35;cursor:default" title="SSH bağlantısını korumak için sabit">&#8635;</button>';
+      enableDnD("appGrid", ".card", "data-wid", "hub_app_order");
+
+      const sg = document.getElementById('sysGrid'); sg.innerHTML='';
+      const sr = document.getElementById('sysRight'); if(sr) sr.innerHTML='';
+      SYS.forEach((s, idx)=>{
+        const on = !!sv[s.key];
+        const div = document.createElement('div'); div.className='mini';
+        let act = '';
+        if(s.ctrl){
+          act = on
+            ? '<button class="btn b-rst" style="padding:4px 9px;font-size:0.75rem" onclick="svcAct(\''+s.ctrl+'\',\'restart\')">Yenile</button>'
+            : '<button class="btn b-start" style="padding:4px 9px;font-size:0.75rem" onclick="svcAct(\''+s.ctrl+'\',\'start\')">Başlat</button>';
+        }
+        div.innerHTML = '<div><strong>'+esc(s.title)+'</strong><span>'+esc(s.sub)+'</span></div>'+
+          '<div style="display:flex;align-items:center;gap:6px"><span class="badge '+(on?'on':'off')+'">'+(on?'AKTİF':'KAPALI')+'</span>'+act+'</div>';
+        sg.appendChild(div);
+        const rail = sr;
+        if(rail){
+          const rd = document.createElement('div'); rd.className='mini';
+          const rbtn = s.ctrl ? (on ? '<button class="mbtn" title="Yeniden Başlat" onclick="svcAct(\''+s.ctrl+'\',\'restart\')">&#8635;</button>' : '<button class="mbtn" title="Başlat" onclick="svcAct(\''+s.ctrl+'\',\'start\')">&#9654;</button>') : '<button class="mbtn" disabled style="opacity:0.35;cursor:default" title="SSH bağlantısını korumak için sabit">&#8635;</button>';
+          rd.innerHTML = '<div style="min-width:0;line-height:1.25"><strong>'+esc(s.title)+'</strong><div style="font-size:0.68rem;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:136px">'+esc(s.sub)+'</div></div><div class="mini-r"><span class="dot '+(on?'on':'off')+'" title="'+(on?'Aktif':'Kapalı')+'"></span>'+rbtn+'</div>';
+          rail.appendChild(rd);
+        }
+      });
+    }
+
+    function radioToggle(isAuto){
+      const sel=document.getElementById('radSel'), btn=document.getElementById('radBtn'), st=document.getElementById('radSt'), vol=document.getElementById('radVol');
+      if(!window._rad){ window._rad = new Audio(); window._rad.volume = parseFloat(vol.value||0.6); }
+      const url = sel.value;
+      const isPlaying = !window._rad.paused && window._radUrl === url;
+      if(!isPlaying){
+        if(window._hls){ window._hls.destroy(); window._hls = null; }
+        window._radUrl = url;
+        try{ localStorage.setItem('hub_rad_url', url); localStorage.setItem('hub_rad_play', '1'); }catch(e){}
+        st.className='badge info'; st.textContent='BAĞLANIYOR';
+        const onOk = () => { btn.textContent='⏸ Dur'; btn.className='btn b-warn'; st.className='badge on'; st.textContent='ÇALIYOR'; };
+        const onErr = (err) => {
+          if(isAuto && err && err.name === 'NotAllowedError'){
+            btn.textContent='▶ Devam'; btn.className='btn b-start'; st.className='badge info'; st.textContent='TIKLA';
+            const resumeOnce = () => { if(localStorage.getItem('hub_rad_play')==='1' && window._rad && window._rad.paused){ window._radUrl=''; radioToggle(false); } };
+            document.addEventListener('click', resumeOnce, {once:true});
+            return;
+          }
+          btn.textContent='▶ Çal'; btn.className='btn b-start'; st.className='badge off'; st.textContent='HATA';
+        };
+        if(url.indexOf('.m3u8') !== -1 && window.Hls && window.Hls.isSupported()){
+          window._hls = new Hls();
+          window._hls.loadSource(url);
+          window._hls.attachMedia(window._rad);
+          window._hls.on(Hls.Events.MANIFEST_PARSED, ()=>{ window._rad.play().then(onOk).catch(onErr); });
+          window._hls.on(Hls.Events.ERROR, (e,d)=>{ if(d.fatal) onErr(); });
+        } else {
+          window._rad.src = url;
+          window._rad.play().then(onOk).catch(onErr);
+        }
+      } else {
+        window._rad.pause();
+        if(window._hls){ window._hls.destroy(); window._hls = null; }
+        try{ localStorage.setItem('hub_rad_play', '0'); }catch(e){}
+        btn.textContent='▶ Çal'; btn.className='btn b-start'; st.className='badge off'; st.textContent='DURDU';
+      }
+    }
+    function radioStep(d){
+      const sel = document.getElementById('radSel'); if(!sel) return;
+      const n = sel.options.length;
+      sel.selectedIndex = (sel.selectedIndex + d + n) % n;
+      try{ localStorage.setItem('hub_rad_url', sel.value); }catch(e){}
+      if(window._rad && !window._rad.paused){ window._rad.pause(); window._radUrl=''; radioToggle(false); }
+    }
+    function radioChange(){
+      try{ localStorage.setItem('hub_rad_url', document.getElementById('radSel').value); }catch(e){}
+      if(window._rad && !window._rad.paused){ window._rad.pause(); window._radUrl=''; radioToggle(false); }
+    }
+    function wmoSvg(c){
+      if(c===0) return '<svg width="42" height="42" viewBox="0 0 24 24"><g class="w-spin" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5" fill="#fbbf24"/><line x1="12" y1="2" x2="12" y2="4.5"/><line x1="12" y1="19.5" x2="12" y2="22"/><line x1="2" y1="12" x2="4.5" y2="12"/><line x1="19.5" y1="12" x2="22" y2="12"/><line x1="4.9" y1="4.9" x2="6.7" y2="6.7"/><line x1="17.3" y1="17.3" x2="19.1" y2="19.1"/><line x1="19.1" y1="4.9" x2="17.3" y2="6.7"/><line x1="6.7" y1="17.3" x2="4.9" y2="19.1"/></g></svg>';
+      if(c<=2) return '<svg width="42" height="42" viewBox="0 0 24 24"><circle cx="9.5" cy="9" r="3.6" fill="#fbbf24"/><path class="w-flt" d="M8.5 18h8.8a3.2 3.2 0 0 0 .4-6.38A4.8 4.8 0 0 0 8.3 10.6 3.5 3.5 0 0 0 8.5 18z" fill="#cbd5e1"/></svg>';
+      if(c===3) return '<svg width="42" height="42" viewBox="0 0 24 24"><path class="w-flt" d="M6.5 17.5h11a3.6 3.6 0 0 0 .5-7.16A5.2 5.2 0 0 0 7.7 9.1 4 4 0 0 0 6.5 17.5z" fill="#94a3b8"/></svg>';
+      if(c===45||c===48) return '<svg width="42" height="42" viewBox="0 0 24 24"><g class="w-flt" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"><line x1="4" y1="9" x2="18" y2="9"/><line x1="6" y1="13" x2="20" y2="13"/><line x1="4" y1="17" x2="16" y2="17"/></g></svg>';
+      if((c>=51&&c<=67)||(c>=80&&c<=82)) return '<svg width="42" height="42" viewBox="0 0 24 24"><path class="w-flt" d="M6.5 14h11a3.2 3.2 0 0 0 .4-6.38A4.8 4.8 0 0 0 8.3 6.5 3.6 3.6 0 0 0 6.5 14z" fill="#94a3b8"/><g stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"><line class="w-drp1" x1="8.5" y1="16" x2="7.5" y2="19.5"/><line class="w-drp2" x1="12.5" y1="16" x2="11.5" y2="19.5"/><line class="w-drp3" x1="16.5" y1="16" x2="15.5" y2="19.5"/></g></svg>';
+      if(c>=71&&c<=77) return '<svg width="42" height="42" viewBox="0 0 24 24"><path class="w-flt" d="M6.5 14h11a3.2 3.2 0 0 0 .4-6.38A4.8 4.8 0 0 0 8.3 6.5 3.6 3.6 0 0 0 6.5 14z" fill="#cbd5e1"/><g fill="#e0f2fe"><circle class="w-drp1" cx="8.5" cy="17" r="1.2"/><circle class="w-drp2" cx="12.5" cy="17.5" r="1.2"/><circle class="w-drp3" cx="16.5" cy="17" r="1.2"/></g></svg>';
+      if(c>=95) return '<svg width="42" height="42" viewBox="0 0 24 24"><path class="w-flt" d="M6.5 13.5h11a3.2 3.2 0 0 0 .4-6.38A4.8 4.8 0 0 0 8.3 6 3.6 3.6 0 0 0 6.5 13.5z" fill="#64748b"/><path class="w-fls" d="M13 13l-3 5h2.5l-1 4.5 4.5-6h-2.5l1.5-3.5z" fill="#facc15"/></svg>';
+      return '<svg width="42" height="42" viewBox="0 0 24 24"><path class="w-flt" d="M6.5 17h11a3.5 3.5 0 0 0 .5-6.95A5 5 0 0 0 8 9 3.8 3.8 0 0 0 6.5 17z" fill="#94a3b8"/></svg>';
+    }
+    function wmoInfo(c){
+      if(c===0) return ['☀️','Açık'];
+      if(c<=2) return ['⛅','Az Bulutlu'];
+      if(c===3) return ['☁️','Kapalı'];
+      if(c===45||c===48) return ['🌫️','Sisli'];
+      if(c>=51&&c<=57) return ['🌦️','Çisenti'];
+      if(c>=61&&c<=67) return ['🌧️','Yağmurlu'];
+      if(c>=71&&c<=77) return ['❄️','Karlı'];
+      if(c>=80&&c<=82) return ['🌦️','Sağanak'];
+      if(c>=95) return ['⛈️','Fırtına'];
+      return ['⛅','Bulutlu'];
+    }
+    async function loadWeather(){
+      try {
+        const r = await fetch('/cgi-bin/hub.sh?action=weather'); const w = await r.json();
+        if(!w.current) return;
+        const c = w.current, d = w.daily || {};
+        const [ico, desc] = wmoInfo(c.weather_code);
+        document.getElementById('wLoc').textContent = '__WEATHER_CITY__';
+        const wi = document.getElementById('wIco'); if(wi) wi.innerHTML = wmoSvg(c.weather_code);
+        document.getElementById('wMain').textContent = Math.round(c.temperature_2m) + '°C';
+        document.getElementById('wDesc').textContent = desc;
+        const rain = (d.precipitation_probability_max && d.precipitation_probability_max[0] != null) ? ('Yağış %' + d.precipitation_probability_max[0]) : '<button class="mbtn" disabled style="opacity:0.35;cursor:default" title="SSH bağlantısını korumak için sabit">&#8635;</button>';
+        document.getElementById('wMeta').innerHTML = '<span>Hiss: <b>'+Math.round(c.apparent_temperature)+'°</b></span><span>Nem: <b>%'+c.relative_humidity_2m+'</b></span><span>Rüzg: <b>'+Math.round(c.wind_speed_10m)+' km</b></span><span>'+(rain ? rain.replace('Yağış ','Yağış: <b>')+'</b>' : 'Yağış: <b>%0</b>')+'</span>';
+        const days = ['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
+        let dh = '';
+        for(let i=0; i<3 && d.time && d.time[i]; i++){
+          const dt = new Date(d.time[i] + 'T12:00:00');
+          const lbl = i===0 ? 'Bugün' : (i===1 ? 'Yarın' : days[dt.getDay()]);
+          const [di] = wmoInfo(d.weather_code[i]);
+          dh += '<div style="background:#0f172a;border-radius:6px;padding:3px 2px"><div style="color:#94a3b8">'+lbl+'</div><div>'+di+'</div><div style="color:#e2e8f0;font-weight:600">'+Math.round(d.temperature_2m_min[i])+'°/'+Math.round(d.temperature_2m_max[i])+'°</div></div>';
+        }
+        document.getElementById('wDays').innerHTML = dh;
+      } catch(e){}
+    }
+    async function loadPing(){
+      try {
+        const r = await fetch('/cgi-bin/hub.sh?action=ping'); const p = await r.json();
+        const setP = (id, v) => {
+          const el = document.getElementById(id); if(!el) return;
+          if(!v || v === '-'){ el.textContent='YOK'; el.style.color='#f87171'; return; }
+          const n = parseFloat(v); el.textContent = Math.round(n) + ' ms';
+          el.style.color = n < 30 ? '#86efac' : (n < 80 ? '#7dd3fc' : '#fde047');
+        };
+        setP('pgB5', p.buddy); setP('pgCf', p.cf); setP('pgGg', p.google); setP('pgWg', p.vpn);
+      } catch(e){}
+    }
+    function loadAll(){ loadHub(); loadClients(); loadPing(); loadWeather(); }
+    setInterval(loadPing, 20000);
+    enableDnD('sectionsContainer', '.sec-wrap', 'data-sec', 'hub_sec_order');
+    renderWolList();
+    function tickClock(){
+      const el = document.getElementById('heroClock'); if(!el) return;
+      const now = new Date();
+      const t = now.toLocaleTimeString('tr-TR', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+      const d = now.toLocaleDateString('tr-TR', {day:'numeric', month:'long', year:'numeric', weekday:'long'});
+      el.innerHTML = '<span style="font-size:0.76rem;color:#94a3b8">'+d+'</span><span style="font-size:1.18rem;font-weight:700;color:#f8fafc;font-variant-numeric:tabular-nums;margin-top:2px">'+t+'</span>';
+    }
+    tickClock(); setInterval(tickClock, 1000);
+    function applyTheme(t){
+      const isL = (t === 'light');
+      document.body.classList.toggle('light', isL);
+      const b = document.getElementById('themeBtn');
+      if(b) b.textContent = isL ? '🌙 Koyu' : '☀️ Açık';
+    }
+    function toggleTheme(){
+      const next = document.body.classList.contains('light') ? 'dark' : 'light';
+      try{ localStorage.setItem('hub_theme', next); }catch(e){}
+      applyTheme(next);
+    }
+    try{ applyTheme(localStorage.getItem('hub_theme') || 'dark'); }catch(e){}
+    try{ const _ru=localStorage.getItem('hub_rad_url'); if(_ru && document.getElementById('radSel')) document.getElementById('radSel').value=_ru; const _rv=localStorage.getItem('hub_rad_vol'); if(_rv && document.getElementById('radVol')) document.getElementById('radVol').value=_rv; }catch(e){}
+    try{ if(localStorage.getItem('hub_rad_play')==='1') setTimeout(()=>radioToggle(true), 400); }catch(e){}
+    loadAll();
+    setTimeout(runNetCheck, 600);
+    setTimeout(runSpeed, 1200);
+  </script>
+</body>
+</html>

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OPKG Paket Yöneticisi (:1111/opkg/)</title>
+  <style>
+    :root{--bg:#0b1120;--card:#1e293b;--card2:#0f172a;--border:#334155;--text:#e2e8f0;--muted:#94a3b8;--accent:#38bdf8;--ok:#22c55e;--danger:#ef4444}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+    .wrap{max-width:980px;margin:0 auto;padding:22px 16px 50px}
+    .top{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px 20px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+    h1{margin:0;font-size:1.3rem;color:#f8fafc}
+    .sub{color:var(--muted);font-size:0.84rem;margin-top:2px}
+    .box{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin-bottom:16px}
+    .bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+    input{flex:1;min-width:200px;background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:9px 12px;font-size:0.9rem}
+    button,a.btn{border:1px solid transparent;border-radius:9px;padding:8px 14px;font-size:0.84rem;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+    .b-p{background:var(--accent);color:#082f49}
+    .b-ok{background:var(--ok);color:#052e16}
+    .b-d{background:var(--danger);color:#fff}
+    .b-g{background:var(--card2);color:var(--text);border-color:var(--border)}
+    .list{display:flex;flex-direction:column;gap:6px;max-height:420px;overflow-y:auto}
+    .row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card2);border:1px solid #1f2937;border-radius:9px;padding:9px 12px}
+    .row strong{color:#f8fafc;font-size:0.9rem}
+    .row .ver{color:#7dd3fc;font-size:0.78rem;margin-left:6px;font-family:Consolas,monospace}
+    .row .desc{color:var(--muted);font-size:0.78rem;margin-top:2px}
+    pre{background:var(--card2);border:1px solid #1f2937;border-radius:10px;padding:12px;font-family:Consolas,monospace;font-size:0.78rem;color:#bae6fd;max-height:220px;overflow:auto;white-space:pre-wrap;margin:0}
+/* === HUB UNIFIED DESIGN SYSTEM (Dark & Light Synced) === */
+:root{--bg:#0b1120;--card:#1e293b;--card2:#0f172a;--border:#334155;--bd:#334155;--text:#e2e8f0;--tx:#e2e8f0;--muted:#94a3b8;--mut:#94a3b8;--accent:#38bdf8;--pri:#0369a1;--ok:#166534;--err:#991b1b}
+body{background:linear-gradient(180deg,#090f1d 0%,#0b1120 100%)!important;color:#e2e8f0!important}
+.card,.box,.panel,.hero,header{border-color:#334155!important}
+.card,.box,.panel{background:#1e293b!important;border-radius:14px!important}
+a.btn,button.btn,.btn{height:30px!important;padding:0 11px!important;font-size:0.78rem!important;border-radius:8px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;line-height:1!important;border:1px solid #475569;background:#1e293b;color:#f1f5f9;font-weight:600;cursor:pointer;text-decoration:none}
+.btn:hover{background:#334155}
+.b-open,.b-pri,.btn-pri,.btn-blue{background:#0369a1!important;color:#e0f2fe!important;border-color:rgba(56,189,248,0.35)!important}
+.b-open:hover,.b-pri:hover,.btn-pri:hover,.btn-blue:hover{background:#0284c7!important}
+.b-start,.b-ok,.btn-ok,.btn-green{background:#166534!important;color:#dcfce7!important;border-color:rgba(34,197,94,0.35)!important}
+.b-start:hover,.b-ok:hover,.btn-ok:hover,.btn-green:hover{background:#15803d!important}
+.b-stop,.b-err,.btn-err,.btn-red{background:#991b1b!important;color:#fee2e2!important;border-color:rgba(239,68,68,0.35)!important}
+.b-stop:hover,.b-err:hover,.btn-err:hover,.btn-red:hover{background:#b91c1c!important}
+.b-warn,.btn-warn{background:#b45309!important;color:#fef3c7!important;border-color:rgba(245,158,11,0.35)!important}
+.badge{height:21px!important;padding:0 8px!important;font-size:0.67rem!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;line-height:1!important;border-radius:999px!important;font-weight:700!important}
+input[type="text"],input[type="number"],input[type="password"],select{height:30px;padding:0 9px;border-radius:8px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;box-sizing:border-box}
+#hubThemeFab{position:fixed;top:14px;right:16px;z-index:99;height:30px;padding:0 11px;border-radius:8px;font-size:0.78rem;font-weight:600;cursor:pointer;background:#1e293b;color:#fde68a;border:1px solid #475569;box-shadow:0 2px 6px rgba(0,0,0,0.35);display:inline-flex;align-items:center;gap:4px}
+#hubThemeFab:hover{background:#334155}
+body.light{--bg:#f1f5f9;--card:#ffffff;--card2:#f8fafc;--border:#cbd5e1;--bd:#cbd5e1;--text:#0f172a;--tx:#0f172a;--muted:#475569;--mut:#475569;background:linear-gradient(180deg,#e2e8f0 0%,#f1f5f9 100%)!important;color:#0f172a!important}
+body.light .card,body.light .box,body.light .panel,body.light .hero{background:#ffffff!important;border-color:#cbd5e1!important;box-shadow:0 1px 4px rgba(15,23,42,0.06)!important}
+body.light h1,body.light h2,body.light h3,body.light strong{color:#0f172a!important}
+body.light .rule,body.light .chip,body.light pre,body.light code,body.light .item,body.light .row-item{background:#f8fafc!important;color:#0f172a!important;border-color:#cbd5e1!important}
+body.light .btn,body.light .tpl{background:#f1f5f9!important;color:#1e293b!important;border-color:#cbd5e1!important}
+body.light .b-open,body.light .b-pri,body.light .btn-pri,body.light .btn-blue{background:#0369a1!important;color:#e0f2fe!important}
+body.light .b-start,body.light .b-ok,body.light .btn-ok,body.light .btn-green{background:#166534!important;color:#dcfce7!important}
+body.light .b-stop,body.light .b-err,body.light .btn-err,body.light .btn-red{background:#991b1b!important;color:#fee2e2!important}
+body.light input,body.light select,body.light textarea{background:#f8fafc!important;color:#0f172a!important;border-color:#cbd5e1!important}
+body.light #hubThemeFab{background:#1e293b!important;color:#f8fafc!important;border-color:#334155!important}
+body.light .badge.on{background:#dcfce7!important;color:#166534!important;border-color:#86efac!important}
+body.light .badge.off{background:#fee2e2!important;color:#991b1b!important;border-color:#fca5a5!important}
+body.light .chip.active{background:#dcfce7!important;color:#166534!important;border-color:#86efac!important}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>OPKG Paket Yöneticisi (Entware)</h1>
+        <div class="sub">SSH açmadan tarayıcıdan paket ara, kur ve kaldır · Sıfır ek RAM</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="b-g" onclick="opkgUpdate()">Listeyi Güncelle (opkg update)</button>
+        <a class="btn b-p" href="/">Hub'a Dön</a>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="bar">
+        <input id="qIn" type="text" placeholder="Paket ara (ör: htop, mc, nano, ffmpeg, tcpdump)..." onkeydown="if(event.key==='Enter')searchPkg()" />
+        <button class="b-p" onclick="searchPkg()">Ara</button>
+        <button class="b-g" onclick="loadInstalled()">Kurulu Paketler</button>
+      </div>
+      <div id="pkgCount" style="font-size:0.8rem;color:#94a3b8;margin-bottom:8px"></div>
+      <div id="pkgList" class="list">Yükleniyor...</div>
+    </div>
+
+    <div class="box">
+      <div style="font-size:0.88rem;font-weight:600;margin-bottom:8px">İşlem Çıktısı</div>
+      <pre id="outBox">Hazır.</pre>
+    </div>
+  </div>
+
+  <script>
+    function esc(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
+    let instSet = new Set();
+
+    async function loadInstalled(){
+      document.getElementById('pkgList').innerHTML='Yükleniyor...';
+      const r=await fetch('/cgi-bin/opkg.sh?action=installed'); const d=await r.json();
+      instSet = new Set((d.items||[]).map(x=>x.name));
+      document.getElementById('pkgCount').textContent = 'Kurulu paket sayısı: ' + (d.items||[]).length;
+      render(d.items||[], true);
+    }
+
+    async function searchPkg(){
+      const q=document.getElementById('qIn').value.trim();
+      if(!q){loadInstalled(); return;}
+      document.getElementById('pkgList').innerHTML='Aranıyor...';
+      const r=await fetch('/cgi-bin/opkg.sh?action=search&q='+encodeURIComponent(q)); const d=await r.json();
+      document.getElementById('pkgCount').textContent = '"' + q + '" için bulunan (ilk 60): ' + (d.items||[]).length;
+      render(d.items||[], false);
+    }
+
+    function render(items, isInstView){
+      const el=document.getElementById('pkgList'); el.innerHTML='';
+      if(!items.length){el.innerHTML='<div style="color:#94a3b8;padding:14px;text-align:center">Sonuç bulunamadı.</div>'; return;}
+      items.forEach(p=>{
+        const isInst = isInstView || instSet.has(p.name);
+        const row=document.createElement('div'); row.className='row';
+        row.innerHTML = '<div><strong>'+esc(p.name)+'</strong><span class="ver">'+esc(p.ver||'')+'</span>'+(p.desc?'<div class="desc">'+esc(p.desc)+'</div>':'')+'</div>' +
+          (isInst
+            ? '<button class="b-d" style="padding:5px 10px;font-size:0.78rem" onclick="pkgAct(\'remove\',\''+esc(p.name)+'\')">Kaldır</button>'
+            : '<button class="b-ok" style="padding:5px 10px;font-size:0.78rem" onclick="pkgAct(\'install\',\''+esc(p.name)+'\')">Kur</button>');
+        el.appendChild(row);
+      });
+    }
+
+    async function opkgUpdate(){
+      document.getElementById('outBox').textContent='opkg update çalıştırılıyor...';
+      const r=await fetch('/cgi-bin/opkg.sh?action=update'); const d=await r.json();
+      document.getElementById('outBox').textContent=d.out||'Tamamlandı.';
+    }
+
+    async function pkgAct(act, name){
+      if(act==='remove' && !confirm(name + ' paketi kaldırılsın mı?')) return;
+      document.getElementById('outBox').textContent=name + ' -> ' + act + ' yapılıyor...';
+      const r=await fetch('/cgi-bin/opkg.sh?action='+act+'&pkg='+encodeURIComponent(name)); const d=await r.json();
+      document.getElementById('outBox').textContent=d.out||'Tamamlandı.';
+      loadInstalled();
+    }
+
+    loadInstalled();
+  </script>
+<button id="hubThemeFab" onclick="hubSubToggleTheme()" title="Koyu / Açık Tema">&#9728; Açık</button>
+<script>
+(function(){
+  function applySubTheme(t){
+    var isL=(t==='light');
+    document.body.classList.toggle('light',isL);
+    var b=document.getElementById('hubThemeFab');
+    if(b) b.textContent=isL?'🌙 Koyu':'☀️ Açık';
+  }
+  window.hubSubToggleTheme=function(){
+    var n=document.body.classList.contains('light')?'dark':'light';
+    try{localStorage.setItem('hub_theme',n);}catch(e){}
+    applySubTheme(n);
+  };
+  try{applySubTheme(localStorage.getItem('hub_theme')||'dark');}catch(e){}
+})();
+</script>
+</body>
+</html>
